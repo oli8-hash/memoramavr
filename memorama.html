@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Memorama VR - Quest 2</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+</head>
+ 
+<body>
+ 
+<a-scene>
+ 
+<a-assets>
+ 
+<img id="img1" src="img/pochacco.jpg">
+<img id="img2" src="img/cinnamoroll.jpg">
+<img id="img3" src="img/keroppi.jpg">
+<img id="img4" src="img/gudetama.jpg">
+<img id="img5" src="img/myMelody.jpg">
+<img id="img6" src="img/pompompurim.jpg">
+ 
+<audio id="musica" src="audio/sonido.mp3"></audio>
+<audio id="voltear" src="audio/flip.mp3"></audio>
+<audio id="acierto" src="audio/match.mp3"></audio>
+<audio id="error" src="audio/fail.mp3"></audio>
+ 
+</a-assets>
+ 
+<a-sky color="#FFDDEE"></a-sky>
+ 
+<a-entity sound="src: #musica; autoplay: true; loop: true; volume: 0.5"></a-entity>
+ 
+<a-plane position="0 -1 -4" rotation="-90 0 0" width="14" height="14" color="#FFE4EC"></a-plane>
+ 
+<a-text
+id="contador"
+value="Pares: 0"
+position="-1 4 -4"
+color="#FF69B4"
+width="6">
+</a-text>
+ 
+<!-- CARTAS -->
+<a-plane class="carta interactivo" position="-3 4 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="-1 4 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="1 4 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="3 4 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+ 
+<a-plane class="carta interactivo" position="-3 2 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="-1 2 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="1 2 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="3 2 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+ 
+<a-plane class="carta interactivo" position="-3 0 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="-1 0 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="1 0 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+<a-plane class="carta interactivo" position="3 0 -6" width="1.5" height="1.5" color="#FFC0CB"></a-plane>
+ 
+<!-- CAMARA -->
+<a-entity camera look-controls position="0 1.6 0"></a-entity>
+ 
+<!-- CONTROLES VR -->
+<a-entity
+    laser-controls="hand: left"
+    raycaster="objects: .interactivo"
+    line="color: #FFB6C1">
+</a-entity>
+ 
+<a-entity
+    laser-controls="hand: right"
+    raycaster="objects: .interactivo"
+    line="color: #FFB6C1">
+</a-entity>
+ 
+</a-scene>
+ 
+<script>
+ 
+let seleccionadas = [];
+let bloqueo = false;
+let pares = 0;
+let totalPares = 6;
+ 
+const cartas = document.querySelectorAll(".carta");
+const contador = document.querySelector("#contador");
+ 
+function mezclarCartas() {
+ 
+let imagenes = [
+{ id: 1, img: "#img1" },
+{ id: 2, img: "#img2" },
+{ id: 3, img: "#img3" },
+{ id: 4, img: "#img4" },
+{ id: 5, img: "#img5" },
+{ id: 6, img: "#img6" }
+];
+ 
+let paresTemp = [...imagenes, ...imagenes];
+ 
+for (let i = paresTemp.length - 1; i > 0; i--) {
+let j = Math.floor(Math.random() * (i + 1));
+[paresTemp[i], paresTemp[j]] = [paresTemp[j], paresTemp[i]];
+}
+ 
+cartas.forEach((carta, index) => {
+carta.dataset.id = paresTemp[index].id;
+carta.dataset.img = paresTemp[index].img;
+});
+ 
+}
+ 
+function reiniciarJuego(){
+ 
+pares = 0;
+contador.setAttribute("value","Pares: 0");
+ 
+mezclarCartas();
+ 
+cartas.forEach(carta=>{
+carta.removeAttribute("src");
+carta.setAttribute("color","#FFC0CB");
+});
+ 
+seleccionadas = [];
+bloqueo = false;
+ 
+}
+ 
+mezclarCartas();
+ 
+cartas.forEach(function(carta){
+ 
+carta.addEventListener("click", function(){
+ 
+if(bloqueo) return;
+if(carta.getAttribute("src")) return;
+ 
+carta.setAttribute("src", carta.dataset.img);
+carta.setAttribute("color","#FFF0F5");
+ 
+document.querySelector("#voltear").play();
+ 
+seleccionadas.push(carta);
+ 
+if(seleccionadas.length == 2){
+ 
+bloqueo = true;
+ 
+let id1 = seleccionadas[0].dataset.id;
+let id2 = seleccionadas[1].dataset.id;
+ 
+if(id1 == id2){
+ 
+document.querySelector("#acierto").play();
+ 
+pares++;
+contador.setAttribute("value","Pares: "+pares);
+ 
+seleccionadas = [];
+bloqueo = false;
+ 
+if(pares == totalPares){
+ 
+setTimeout(function(){
+alert("🎉 GANASTE 🎉");
+reiniciarJuego();
+},1000);
+ 
+}
+ 
+}else{
+ 
+document.querySelector("#error").play();
+ 
+setTimeout(function(){
+ 
+seleccionadas[0].removeAttribute("src");
+seleccionadas[1].removeAttribute("src");
+ 
+seleccionadas[0].setAttribute("color","#E6CCFF");
+seleccionadas[1].setAttribute("color","#E6CCFF");
+ 
+seleccionadas = [];
+bloqueo = false;
+ 
+},1200);
+ 
+}
+ 
+}
+ 
+});
+ 
+});
+ 
+</script>
+ 
+</body>
+</html>
